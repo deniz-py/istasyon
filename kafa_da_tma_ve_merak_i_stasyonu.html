@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kafa Dağıtma ve Merak İstasyonu — 2027</title>
+
+  <!-- PWA & Mobil Uygulama Meta Etiketleri -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Merak İstasyonu" />
+  <meta name="theme-color" content="#0b1320" id="theme-color-meta" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1320'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%234fd1c5' stroke-width='3'/%3E%3Cpath d='M32 14l8 22-8-5-8 5z' fill='%23f5b041'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgBase: 'var(--bg-base)',
+            bgCard: 'var(--bg-card)',
+            bgPanel: 'var(--bg-panel)',
+            borderSub: 'var(--border-sub)',
+            accentMain: 'var(--accent-main)',
+            accentAlt: 'var(--accent-alt)',
+            textMain: 'var(--text-main)',
+            textMuted: 'var(--text-muted)',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Varsayılan Tema: Retro-Denizci Terminal */
+    :root {
+      --bg-base: #0b1320;
+      --bg-card: rgba(18, 29, 48, 0.88);
+      --bg-panel: #0e1829;
+      --border-sub: #223552;
+      --accent-main: #4fd1c5; /* Seafoam Cyan */
+      --accent-alt: #f5b041;  /* Phosphor Amber */
+      --text-main: #e2e8f0;
+      --text-muted: #8ca0b8;
+      --glow-main: rgba(79, 209, 197, 0.35);
+      --glow-alt: rgba(245, 176, 65, 0.35);
+    }
+
+    /* Gece Görüşü / Kırmızı Işık Modu */
+    body.night-vision {
+      --bg-base: #070101;
+      --bg-card: rgba(20, 4, 4, 0.94);
+      --bg-panel: #100202;
+      --border-sub: #4d1212;
+      --accent-main: #ff453a;
+      --accent-alt: #d92b2b;
+      --text-main: #ff7b72;
+      --text-muted: #a64444;
+      --glow-main: rgba(255, 69, 58, 0.45);
+      --glow-alt: rgba(217, 43, 43, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      background-image:
+        linear-gradient(to right, rgba(79, 209, 197, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(79, 209, 197, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    body.night-vision {
+      background-image:
+        linear-gradient(to right, rgba(255, 69, 58, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 69, 58, 0.04) 1px, transparent 1px);
+    }
+
+    /* İnce Blueprint / Terminal Köşe Çizgileri */
+    .terminal-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-sub);
+      border-radius: 1rem;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+      position: relative;
+      transition: border-color 0.25s ease, background-color 0.35s ease;
+    }
+
+    .terminal-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 1rem;
+      pointer-events: none;
+      background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 45%);
+    }
+
+    /* Sekme Butonları */
+    .tab-btn {
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background-color: var(--accent-main);
+      color: #0b1320;
+      font-weight: 600;
+      box-shadow: 0 0 16px var(--glow-main);
+    }
+    body.night-vision .tab-btn.active {
+      color: #0a0101;
+    }
+
+    /* Özel Sürgü (Slider) */
+    input[type=range].audio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-base);
+      outline: none;
+      border: 1px solid var(--border-sub);
+    }
+    input[type=range].audio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-main);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--glow-main);
+      transition: transform 0.15s ease;
+    }
+    input[type=range].audio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type=range].audio-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-main);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 0 10px var(--glow-main);
+    }
+
+    /* Toggle Switch (Kokpit) */
+    .cockpit-switch {
+      width: 58px;
+      height: 32px;
+      background: #070d17;
+      border: 2px solid var(--border-sub);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cockpit-switch .knob {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #cbd5e1, #64748b);
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.6);
+    }
+    .cockpit-switch.on {
+      border-color: var(--accent-main);
+      box-shadow: inset 0 0 8px var(--glow-main);
+    }
+    .cockpit-switch.on .knob {
+      transform: translateX(26px);
+      background: linear-gradient(145deg, var(--accent-main), var(--accent-alt));
+    }
+
+    /* LED Gösterge */
+    .led-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      transition: all 0.2s ease;
+    }
+    .led-dot.on {
+      background: var(--accent-alt);
+      border-color: var(--accent-alt);
+      box-shadow: 0 0 12px var(--glow-alt), 0 0 4px #fff;
+    }
+
+    /* Mors Sinyal Lambası */
+    #morse-lamp {
+      transition: background-color 0.06s ease, box-shadow 0.06s ease;
+    }
+    #morse-lamp.lit {
+      background-color: var(--accent-alt);
+      box-shadow: 0 0 40px var(--glow-alt), 0 0 80px var(--glow-alt), inset 0 0 20px #fff;
+      border-color: #fff;
+    }
+
+    /* Nefes Dairesi */
+    #breath-circle {
+      transition: transform 4s ease-in-out, box-shadow 0.8s ease, border-color 0.8s ease;
+    }
+
+    /* Oyun Canvas */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Kaydırma Çubuğu */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Yumuşak Nabız */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .pulse-dot {
+      animation: softPulse 2s infinite ease-in-out;
+    }
+
+    /* Konfeti Parçacıkları */
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -10px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+
+    /* Bilgi Kartı Geçişi */
+    .fade-swap {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .fade-swap.hidden-state {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+
+    /* Accordion */
+    .knot-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease;
+    }
+    .knot-item.open .knot-body {
+      max-height: 360px;
+    }
+    .knot-item.open .knot-chevron {
+      transform: rotate(180deg);
+    }
+    .knot-chevron {
+      transition: transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="antialiased pb-12 selection:bg-accentMain/20 selection:text-accentMain">
+
+  <!-- Üst Sabit Başlık + Gece Görüşü + Sekmeler -->
+  <div class="sticky top-0 z-40 bg-bgBase/90 backdrop-blur-md border-b border-borderSub">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-3 pb-2">
+      <!-- Üst Satır -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-bgPanel border border-borderSub flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-accentMain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 5l3 7-3-2-3 2z" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-[10px] font-mono text-accentAlt uppercase tracking-widest">
+              <span class="w-1.5 h-1.5 rounded-full bg-accentMain pulse-dot"></span>
+              <span>İSTASYON #2027</span>
+            </div>
+            <h1 class="text-sm sm:text-base font-semibold text-textMain truncate">
+              Kafa Dağıtma & Merak İstasyonu
+            </h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="live-clock-mini" class="hidden sm:inline-block font-mono text-xs text-textMuted bg-bgPanel border border-borderSub px-2.5 py-1.5 rounded-lg">
+            00:00:00
+          </span>
+          <button id="night-vision-btn" title="Gece Görüşü / Kırmızı Işık Modu"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-bgPanel border border-borderSub text-xs font-mono text-textMain hover:border-accentAlt transition-colors cursor-pointer">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span>
+            <span class="hidden sm:inline">Kırmızı Işık</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sekme Navigasyonu -->
+      <nav class="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="tablist">
+        <button data-tab="tab-bridge" class="tab-btn active px-3.5 py-2 rounded-xl text-xs font-mono bg-bgPanel border border-borderSub text-textMuted cursor-pointer">
+          1. Köprüüstü
+        </button>
+        <button data-tab="tab-play" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-mono bg-bgPanel border border-borderSub text-textMuted cursor-pointer">
+          2. Oyun & Ses
+        </button>
+        <button data-tab="tab-morse" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-mono bg-bgPanel border border-borderSub text-textMuted cursor-pointer">
+          3. Mors & Kokpit
+        </button>
+        <button data-tab="tab-guide" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-mono bg-bgPanel border border-borderSub text-textMuted cursor-pointer">
+          4. Rehber & Notlar
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ANA İÇERİK -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
+
+    <!-- =========================================================
+         SEKME 1: KÖPRÜÜSTÜ (Ana Ekran & Günlük Araçlar)
+         ========================================================= -->
+    <div id="tab-bridge" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Canlı Rüzgar & Deniz Durumu Widget'ı -->
+      <section class="terminal-card lg:col-span-6 p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Köprüüstü Raporu</div>
+            <h2 class="text-base sm:text-lg font-semibold text-textMain mt-0.5">İstanbul Boğazı / Marmara</h2>
+            <p class="text-[11px] font-mono text-textMuted">41.0082° K, 28.9784° D • Open-Meteo</p>
+          </div>
+          <button id="refresh-weather-btn" class="px-3 py-1.5 rounded-lg bg-bgPanel border border-borderSub text-xs font-mono text-accentMain hover:border-accentMain transition-colors cursor-pointer">
+            ↻ Yenile
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 my-1">
+          <div class="bg-bgPanel border border-borderSub rounded-xl p-3 text-center">
+            <div class="text-[10px] font-mono text-textMuted">RÜZGAR</div>
+            <div id="wx-wind" class="text-lg sm:text-xl font-mono font-bold text-accentMain mt-1">-- kt</div>
+          </div>
+          <div class="bg-bgPanel border border-borderSub rounded-xl p-3 text-center">
+            <div class="text-[10px] font-mono text-textMuted">YÖN</div>
+            <div id="wx-dir" class="text-lg sm:text-xl font-mono font-bold text-accentAlt mt-1">--°</div>
+          </div>
+          <div class="bg-bgPanel border border-borderSub rounded-xl p-3 text-center">
+            <div class="text-[10px] font-mono text-textMuted">SICAKLIK</div>
+            <div id="wx-temp" class="text-lg sm:text-xl font-mono font-bold text-textMain mt-1">--°C</div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between text-xs font-mono text-textMuted bg-bgPanel/70 border border-borderSub rounded-lg px-3 py-2">
+          <span id="wx-status">Veri alınıyor...</span>
+          <span id="wx-updated" class="text-[10px]">--:--</span>
+        </div>
+      </section>
+
+      <!-- Kilitli Yılbaşı Zaman Kapsülü -->
+      <section class="terminal-card lg:col-span-6 p-5 flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Zaman Kapsülü</div>
+            <h2 class="text-base sm:text-lg font-semibold text-textMain mt-0.5">2027 Yılbaşı Mektubu</h2>
+          </div>
+          <button id="capsule-preview-btn" class="text-[10px] font-mono px-2.5 py-1 rounded-md bg-bgPanel border border-borderSub text-textMuted hover:text-accentAlt hover:border-accentAlt transition-colors cursor-pointer">
+            Önizle
+          </button>
+        </div>
+
+        <!-- Kilitli Görünüm -->
+        <div id="capsule-locked" class="bg-bgPanel border border-borderSub rounded-xl p-4 text-center space-y-3 my-auto">
+          <div class="text-2xl">🔒</div>
+          <p class="text-xs sm:text-sm text-textMain">Bu bölme <span class="text-accentAlt font-mono font-semibold">1 Ocak 2027 00:00</span>'da açılır.</p>
+          <div class="grid grid-cols-4 gap-2 font-mono max-w-xs mx-auto">
+            <div class="bg-bgBase border border-borderSub rounded-lg p-2">
+              <div id="cd-days" class="text-base sm:text-lg font-bold text-accentMain">00</div>
+              <div class="text-[9px] text-textMuted">GÜN</div>
+            </div>
+            <div class="bg-bgBase border border-borderSub rounded-lg p-2">
+              <div id="cd-hours" class="text-base sm:text-lg font-bold text-accentMain">00</div>
+              <div class="text-[9px] text-textMuted">SAAT</div>
+            </div>
+            <div class="bg-bgBase border border-borderSub rounded-lg p-2">
+              <div id="cd-mins" class="text-base sm:text-lg font-bold text-accentMain">00</div>
+              <div class="text-[9px] text-textMuted">DK</div>
+            </div>
+            <div class="bg-bgBase border border-borderSub rounded-lg p-2">
+              <div id="cd-secs" class="text-base sm:text-lg font-bold text-accentAlt">00</div>
+              <div class="text-[9px] text-textMuted">SN</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Açık Görünüm -->
+        <div id="capsule-open" class="hidden bg-bgPanel border border-accentAlt/50 rounded-xl p-4 space-y-2.5 text-sm leading-relaxed text-textMain">
+          <div class="text-xs font-mono text-accentAlt flex items-center justify-between">
+            <span>✦ YENİ YIL MESAJI</span>
+            <button id="capsule-relock-btn" class="text-[10px] underline text-textMuted cursor-pointer">Kapat</button>
+          </div>
+          <p>
+            Yeni yıla seninle girmek, yorgun bir günün sonunda bile yanında huzur bulmak ve her yeni günde merak edecek yeni bir şeyler keşfetmek benim için en güzel hediye.
+          </p>
+          <p class="text-textMuted text-xs">
+            2027 sana az nöbetli, bol rüzgarlı, her tamirin ilk seferde tuttuğu ve hep gülümsediğin harika günler getirsin. İyi ki varsın. ⚓
+          </p>
+        </div>
+      </section>
+
+      <!-- Hızlı Dönüştürücü (Denizci + Tamirci) -->
+      <section class="terminal-card lg:col-span-6 p-5 space-y-4">
+        <div>
+          <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Cep İsviçre Çakısı</div>
+          <h2 class="text-base sm:text-lg font-semibold text-textMain mt-0.5">Hızlı Dönüştürücü</h2>
+        </div>
+
+        <!-- Knot <-> km/s + Beaufort -->
+        <div class="bg-bgPanel border border-borderSub rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono text-textMuted">RÜZGAR (KNOT ↔ KM/S)</span>
+            <span id="beaufort-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-accentMain/15 text-accentMain border border-accentMain/30">
+              Bofor 0 — Sakin
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[10px] font-mono text-textMuted">Knot (kt)</span>
+              <input id="conv-knot" type="number" step="0.1" placeholder="12"
+                class="mt-1 w-full px-3 py-2 rounded-lg bg-bgBase border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+            </label>
+            <label class="block">
+              <span class="text-[10px] font-mono text-textMuted">km/saat</span>
+              <input id="conv-kmh" type="number" step="0.1" placeholder="22.2"
+                class="mt-1 w-full px-3 py-2 rounded-lg bg-bgBase border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+            </label>
+          </div>
+        </div>
+
+        <!-- NM <-> km -->
+        <div class="bg-bgPanel border border-borderSub rounded-xl p-3.5 space-y-2">
+          <span class="text-xs font-mono text-textMuted block">MESAFE (DENİZ MİLİ ↔ KM)</span>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[10px] font-mono text-textMuted">Deniz Mili (NM)</span>
+              <input id="conv-nm" type="number" step="0.1" placeholder="5"
+                class="mt-1 w-full px-3 py-2 rounded-lg bg-bgBase border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+            </label>
+            <label class="block">
+              <span class="text-[10px] font-mono text-textMuted">Kilometre (km)</span>
+              <input id="conv-km" type="number" step="0.1" placeholder="9.26"
+                class="mt-1 w-full px-3 py-2 rounded-lg bg-bgBase border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Inch <-> mm -->
+        <div class="bg-bgPanel border border-borderSub rounded-xl p-3.5 space-y-2">
+          <span class="text-xs font-mono text-textMuted block">TAMİR (İNÇ ↔ MİLİMETRE)</span>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-[10px] font-mono text-textMuted">İnç (in)</span>
+              <input id="conv-in" type="number" step="0.01" placeholder="0.5"
+                class="mt-1 w-full px-3 py-2 rounded-lg bg-bgBase border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+            </label>
+            <label class="block">
+              <span class="text-[10px] font-mono text-textMuted">Milimetre (mm)</span>
+              <input id="conv-mm" type="number" step="0.1" placeholder="12.7"
+                class="mt-1 w-full px-3 py-2 rounded-lg bg-bgBase border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Nöbet / Mola Zamanlayıcısı (Smart Pomodoro) -->
+      <section class="terminal-card lg:col-span-6 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Smart Pomodoro</div>
+              <h2 class="text-base sm:text-lg font-semibold text-textMain mt-0.5">Nöbet / Mola Zamanlayıcısı</h2>
+            </div>
+            <span id="timer-status-badge" class="text-[10px] font-mono px-2.5 py-1 rounded bg-bgPanel border border-borderSub text-textMuted">
+              HAZIR
+            </span>
+          </div>
+
+          <!-- Hazır Süreler -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <button data-mins="25" class="timer-preset py-2 px-2 rounded-lg bg-bgPanel border border-borderSub text-xs font-mono text-textMain hover:border-accentMain transition-colors cursor-pointer">
+              25 dk Odaklan
+            </button>
+            <button data-mins="5" class="timer-preset py-2 px-2 rounded-lg bg-bgPanel border border-borderSub text-xs font-mono text-textMain hover:border-accentMain transition-colors cursor-pointer">
+              5 dk Mola
+            </button>
+            <button data-mins="20" class="timer-preset py-2 px-2 rounded-lg bg-bgPanel border border-borderSub text-xs font-mono text-textMain hover:border-accentMain transition-colors cursor-pointer">
+              20 dk Power Nap
+            </button>
+          </div>
+
+          <!-- Sayaç Göstergesi -->
+          <div class="bg-bgPanel border border-borderSub rounded-2xl py-6 text-center">
+            <div id="timer-display" class="text-4xl sm:text-5xl font-mono font-bold text-accentAlt tracking-widest">
+              25:00
+            </div>
+            <p class="text-[11px] font-mono text-textMuted mt-2">Süre dolunca yumuşak gemi çanı çalar.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 mt-4">
+          <button id="timer-start-btn" class="py-2.5 rounded-xl bg-accentMain text-slate-950 font-mono font-semibold text-xs hover:brightness-110 cursor-pointer">
+            Başlat
+          </button>
+          <button id="timer-pause-btn" class="py-2.5 rounded-xl bg-bgPanel border border-borderSub text-textMain font-mono text-xs hover:border-accentAlt cursor-pointer">
+            Duraklat
+          </button>
+          <button id="timer-reset-btn" class="py-2.5 rounded-xl bg-bgPanel border border-borderSub text-textMuted font-mono text-xs hover:text-textMain cursor-pointer">
+            Sıfırla
+          </button>
+        </div>
+      </section>
+
+      <!-- Günün Felsefesi & Merak Havuzu -->
+      <section class="terminal-card lg:col-span-7 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Arşiv & İlham</div>
+              <h2 class="text-base sm:text-lg font-semibold text-textMain mt-0.5">Merak & Kısa Okuma Havuzu</h2>
+            </div>
+            <span id="fact-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-accentAlt/15 text-accentAlt border border-accentAlt/30">
+              Denizcilik
+            </span>
+          </div>
+
+          <div class="bg-bgPanel border border-borderSub rounded-xl p-5 min-h-[120px] flex flex-col justify-center">
+            <div id="fact-wrap" class="fade-swap">
+              <p id="fact-text" class="text-sm sm:text-base text-textMain leading-relaxed"></p>
+              <div class="mt-3 flex items-center justify-between text-[11px] font-mono text-textMuted">
+                <span id="fact-counter">#01 / 26</span>
+                <span>KÜTÜPHANE KAYDI</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button id="new-fact-btn" class="px-4 py-2 rounded-xl bg-bgPanel border border-accentMain/50 text-accentMain font-mono text-xs hover:bg-accentMain/10 transition-colors cursor-pointer">
+            ↻ Yeni Bilgi / Alıntı Getir
+          </button>
+        </div>
+      </section>
+
+      <!-- Kaptan'ın Kararı -->
+      <section class="terminal-card lg:col-span-5 p-5 flex flex-col justify-between">
+        <div>
+          <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Karar Çarkı</div>
+          <h2 class="text-base sm:text-lg font-semibold text-textMain mt-0.5">Kaptan'ın Kararı</h2>
+          <p class="text-xs text-textMuted mt-1">Yoğun bir günden sonra ne yapacağına karar veremiyorsan:</p>
+
+          <div class="mt-4 bg-bgPanel border border-borderSub rounded-xl p-4 min-h-[92px] flex items-center justify-center text-center">
+            <p id="captain-decision" class="text-sm sm:text-base font-medium text-accentAlt">
+              Rotayı belirlemek için butona dokun.
+            </p>
+          </div>
+        </div>
+
+        <button id="captain-btn" class="mt-4 w-full py-2.5 rounded-xl bg-accentAlt text-slate-950 font-mono font-semibold text-xs hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer">
+          Bugün Ne Yapalım?
+        </button>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         SEKME 2: OYUN & SES (Kafa Dağıtma)
+         ========================================================= -->
+    <div id="tab-play" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- HTML5 Canvas Yelkenli Oyunu -->
+      <section class="terminal-card lg:col-span-7 p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Retro Mini Oyun</div>
+            <h2 class="text-base sm:text-lg font-semibold text-textMain">Rüzgar & Yelkenli</h2>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-xs">
+            <div class="bg-bgPanel border border-borderSub rounded-lg px-3 py-1.5">
+              SKOR: <span id="game-score" class="text-accentMain font-bold">0</span>
+            </div>
+            <div class="bg-bgPanel border border-borderSub rounded-lg px-3 py-1.5">
+              EN İYİ: <span id="game-highscore" class="text-accentAlt font-bold">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-borderSub bg-[#081222]">
+          <canvas id="gameCanvas"></canvas>
+
+          <!-- Pusula / Rüzgar -->
+          <div class="absolute top-3 left-3 bg-bgPanel/85 backdrop-blur border border-borderSub rounded-lg px-2.5 py-2 flex items-center gap-2 pointer-events-none">
+            <div class="w-8 h-8 rounded-full border border-accentAlt/50 flex items-center justify-center relative">
+              <span class="text-[7px] font-mono text-accentAlt absolute -top-0.5">K</span>
+              <svg id="wind-arrow" class="w-4 h-4 text-accentMain transition-transform duration-700" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L6 14l6-3 6 3L12 2z" />
+              </svg>
+            </div>
+            <div class="font-mono leading-tight">
+              <div class="text-[9px] text-textMuted">RÜZGAR</div>
+              <div id="wind-speed-label" class="text-xs text-accentMain">12 kt</div>
+            </div>
+          </div>
+
+          <!-- Başlangıç / Bitiş Katmanı -->
+          <div id="game-overlay" class="absolute inset-0 bg-[#081222]/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+            <div class="text-3xl mb-2">⛵</div>
+            <h3 id="overlay-title" class="text-base sm:text-lg font-semibold text-textMain">Seyre Hazır mısın?</h3>
+            <p id="overlay-desc" class="text-xs text-textMuted mt-1 max-w-xs">
+              Şamandıraları topla, kayalardan kaç. Yön tuşları, WASD veya alttaki butonları kullan.
+            </p>
+            <button id="start-game-btn" class="mt-4 px-5 py-2.5 rounded-xl bg-accentAlt text-slate-950 font-mono font-semibold text-xs hover:brightness-110 cursor-pointer">
+              Başlat
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobil & Masaüstü Kontroller -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-left" class="w-11 h-10 rounded-lg bg-bgPanel border border-borderSub text-textMain font-mono text-sm active:bg-accentMain/20 cursor-pointer select-none">←</button>
+            <button id="btn-up" class="w-11 h-10 rounded-lg bg-bgPanel border border-borderSub text-textMain font-mono text-sm active:bg-accentMain/20 cursor-pointer select-none">↑</button>
+            <button id="btn-down" class="w-11 h-10 rounded-lg bg-bgPanel border border-borderSub text-textMain font-mono text-sm active:bg-accentMain/20 cursor-pointer select-none">↓</button>
+            <button id="btn-right" class="w-11 h-10 rounded-lg bg-bgPanel border border-borderSub text-textMain font-mono text-sm active:bg-accentMain/20 cursor-pointer select-none">→</button>
+          </div>
+          <button id="restart-game-btn" class="px-3.5 py-2.5 rounded-lg bg-bgPanel border border-borderSub text-xs font-mono text-textMuted hover:text-accentAlt cursor-pointer">
+            Yeniden Başla
+          </button>
+        </div>
+      </section>
+
+      <!-- Ortam Sesi Mikseri + Kutu Nefesi -->
+      <div class="lg:col-span-5 space-y-5 flex flex-col">
+
+        <!-- Ortam Sesi Mikseri -->
+        <section class="terminal-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Web Audio API</div>
+              <h2 class="text-base font-semibold text-textMain">Ortam Sesi Mikseri</h2>
+            </div>
+            <button id="mute-all-btn" class="text-[11px] font-mono px-2.5 py-1.5 rounded-lg bg-bgPanel border border-borderSub text-textMuted hover:text-accentAlt cursor-pointer">
+              Hepsini Sustur
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <!-- Yağmur -->
+            <div class="bg-bgPanel border border-borderSub rounded-xl p-3" id="card-rain">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-textMain">🌧️ Yağmur</span>
+                <button data-channel="rain" class="toggle-audio-btn text-[10px] font-mono px-2.5 py-1 rounded bg-bgBase border border-borderSub text-textMuted cursor-pointer">KAPALI</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="range" min="0" max="100" value="40" data-channel="rain" class="audio-slider" />
+                <span id="vol-rain" class="text-[10px] font-mono text-textMuted w-8 text-right">40%</span>
+              </div>
+            </div>
+
+            <!-- Dalga Sesi -->
+            <div class="bg-bgPanel border border-borderSub rounded-xl p-3" id="card-waves">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-textMain">🌊 Dalga Sesi</span>
+                <button data-channel="waves" class="toggle-audio-btn text-[10px] font-mono px-2.5 py-1 rounded bg-bgBase border border-borderSub text-textMuted cursor-pointer">KAPALI</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="range" min="0" max="100" value="55" data-channel="waves" class="audio-slider" />
+                <span id="vol-waves" class="text-[10px] font-mono text-textMuted w-8 text-right">55%</span>
+              </div>
+            </div>
+
+            <!-- Gemi Güvertesi / Derin Uğultu -->
+            <div class="bg-bgPanel border border-borderSub rounded-xl p-3" id="card-ship">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-textMain">⛵ Gemi Güvertesi / Uğultu</span>
+                <button data-channel="ship" class="toggle-audio-btn text-[10px] font-mono px-2.5 py-1 rounded bg-bgBase border border-borderSub text-textMuted cursor-pointer">KAPALI</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="range" min="0" max="100" value="50" data-channel="ship" class="audio-slider" />
+                <span id="vol-ship" class="text-[10px] font-mono text-textMuted w-8 text-right">50%</span>
+              </div>
+            </div>
+
+            <!-- Gece Rüzgarı -->
+            <div class="bg-bgPanel border border-borderSub rounded-xl p-3" id="card-wind">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-medium text-textMain">💨 Gece Rüzgarı</span>
+                <button data-channel="wind" class="toggle-audio-btn text-[10px] font-mono px-2.5 py-1 rounded bg-bgBase border border-borderSub text-textMuted cursor-pointer">KAPALI</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="range" min="0" max="100" value="45" data-channel="wind" class="audio-slider" />
+                <span id="vol-wind" class="text-[10px] font-mono text-textMuted w-8 text-right">45%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4-4-4-4 Kutu Nefesi -->
+        <section class="terminal-card p-5 flex flex-col items-center text-center">
+          <div class="w-full flex items-center justify-between mb-2">
+            <div class="text-left">
+              <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">4-4-4-4</div>
+              <h2 class="text-base font-semibold text-textMain">Kutu Nefesi</h2>
+            </div>
+            <span id="breath-cycles" class="text-[10px] font-mono text-textMuted bg-bgPanel border border-borderSub px-2 py-1 rounded">0 tur</span>
+          </div>
+
+          <div class="my-3 relative w-32 h-32 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border border-dashed border-borderSub"></div>
+            <div id="breath-circle" class="w-20 h-20 rounded-full bg-accentMain/10 border-2 border-accentMain/60 flex flex-col items-center justify-center">
+              <span id="breath-phase" class="text-[10px] font-mono font-semibold text-textMain uppercase">Hazır</span>
+              <span id="breath-count" class="text-lg font-mono font-bold text-accentMain">4</span>
+            </div>
+          </div>
+
+          <button id="breath-toggle-btn" class="w-full py-2 rounded-xl bg-bgPanel border border-borderSub text-xs font-mono text-textMain hover:border-accentMain cursor-pointer">
+            Başlat
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         SEKME 3: MORS & KOKPİT (İnteraktif Oyuncaklar)
+         ========================================================= -->
+    <div id="tab-morse" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Mors Alfabesi Çeviricisi & Sinyal Lambası -->
+      <section class="terminal-card lg:col-span-6 p-5 flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Sinyal İstasyonu</div>
+              <h2 class="text-base sm:text-lg font-semibold text-textMain">Mors Alfabesi & Fener</h2>
+            </div>
+            <!-- Görsel Sinyal Lambası -->
+            <div class="flex flex-col items-center gap-1">
+              <div id="morse-lamp" class="w-12 h-12 rounded-full bg-[#1a2232] border-2 border-borderSub flex items-center justify-center">
+                <div class="w-4 h-4 rounded-full bg-white/10"></div>
+              </div>
+              <span class="text-[9px] font-mono text-textMuted">LAMBA</span>
+            </div>
+          </div>
+
+          <label class="block">
+            <span class="text-[11px] font-mono text-textMuted">Mesaj Yaz (TR / EN)</span>
+            <input id="morse-input" type="text" placeholder="Örn: SELAM veya SOS" value="SELAM"
+              class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-bgPanel border border-borderSub text-textMain font-mono text-sm focus:outline-none focus:border-accentMain" />
+          </label>
+
+          <div class="mt-3 bg-bgPanel border border-borderSub rounded-xl p-3.5 min-h-[58px] font-mono text-base sm:text-lg tracking-widest text-accentMain break-words" id="morse-output">
+            ... . .-.. .- --
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap gap-2">
+            <button id="morse-play-both" class="flex-1 py-2.5 px-3 rounded-xl bg-accentMain text-slate-950 font-mono font-semibold text-xs hover:brightness-110 cursor-pointer">
+              Işık + Ses Çal
+            </button>
+            <button id="morse-stop-btn" class="py-2.5 px-4 rounded-xl bg-bgPanel border border-borderSub text-textMuted font-mono text-xs hover:text-textMain cursor-pointer">
+              Durdur
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button data-preset="SOS" class="morse-preset px-3 py-1.5 rounded-lg bg-bgPanel border border-borderSub text-[11px] font-mono text-accentAlt hover:border-accentAlt cursor-pointer">
+              SOS
+            </button>
+            <button data-preset="SELAM" class="morse-preset px-3 py-1.5 rounded-lg bg-bgPanel border border-borderSub text-[11px] font-mono text-textMain hover:border-accentMain cursor-pointer">
+              SELAM
+            </button>
+            <button data-preset="IYI YILLAR" class="morse-preset px-3 py-1.5 rounded-lg bg-bgPanel border border-borderSub text-[11px] font-mono text-textMain hover:border-accentMain cursor-pointer">
+              İYİ YILLAR
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Haptik Kokpit Switch Paneli -->
+      <section class="terminal-card lg:col-span-6 p-5 flex flex-col justify-between">
+        <div class="mb-4">
+          <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Mekanik Hissiyat</div>
+          <h2 class="text-base sm:text-lg font-semibold text-textMain">Haptik Kokpit Switch Paneli</h2>
+          <p class="text-xs text-textMuted mt-0.5">Gerçek mekanik "tık" sesi ve gösterge LED'leriyle stres at.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="cockpit-grid">
+          <!-- JS ile doldurulacak 6 anahtar -->
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-borderSub/60 flex items-center justify-between text-[11px] font-mono text-textMuted">
+          <span>AKTİF SİSTEM: <span id="cockpit-active-count" class="text-accentAlt font-semibold">0</span> / 6</span>
+          <button id="cockpit-reset-btn" class="hover:text-accentMain cursor-pointer">Tümünü Kapat</button>
+        </div>
+      </section>
+
+      <!-- Gizli Terminal Komutu -->
+      <section class="terminal-card lg:col-span-12 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Sistem Konsolu</div>
+            <h2 class="text-base font-semibold text-textMain">Gizli Terminal</h2>
+          </div>
+          <span class="text-[10px] font-mono text-textMuted">İpucu: <code class="text-accentMain">help</code> yaz</span>
+        </div>
+
+        <div id="term-output" class="bg-[#060b14] border border-borderSub rounded-xl p-4 h-44 overflow-y-auto font-mono text-xs sm:text-sm space-y-1.5 text-textMain">
+          <div class="text-accentMain">İSTASYON #2027 Terminal v2.7 — Bağlantı kuruldu.</div>
+          <div class="text-textMuted">Kullanılabilir komutlar için 'help' yazıp Enter'a bas.</div>
+        </div>
+
+        <form id="term-form" class="flex items-center gap-2 bg-[#060b14] border border-borderSub rounded-xl px-3.5 py-2.5 focus-within:border-accentMain">
+          <span class="font-mono text-accentAlt font-bold select-none">&gt;_</span>
+          <input id="term-input" type="text" autocomplete="off" placeholder="Komut gir... (help, status, merhaba, yilbasi, sevgilim, sos, date, clear)"
+            class="w-full bg-transparent text-textMain font-mono text-xs sm:text-sm focus:outline-none" />
+          <button type="submit" class="px-3 py-1 rounded-lg bg-bgPanel border border-borderSub text-[11px] font-mono text-accentMain hover:border-accentMain cursor-pointer">
+            Çalıştır
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         SEKME 4: REHBER & NOTLAR (Hızlı Başvuru)
+         ========================================================= -->
+    <div id="tab-guide" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- İnteraktif Düğüm Rehberi -->
+      <section class="terminal-card lg:col-span-6 p-5 space-y-3">
+        <div>
+          <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Denizcilik</div>
+          <h2 class="text-base sm:text-lg font-semibold text-textMain">İnteraktif Düğüm Rehberi</h2>
+        </div>
+
+        <div class="space-y-2" id="knots-container">
+          <!-- JS ile oluşturulacak -->
+        </div>
+      </section>
+
+      <!-- Tamirde Lazım Olur (Hızlı Başvuru Tabloları) -->
+      <section class="terminal-card lg:col-span-6 p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-mono text-accentAlt uppercase tracking-wider">Atölye</div>
+            <h2 class="text-base sm:text-lg font-semibold text-textMain">Tamirde Lazım Olur</h2>
+          </div>
+          <div class="flex gap-1 bg-bgPanel border border-borderSub p-1 rounded-lg font-mono text-[10px]">
+            <button data-ref="wrench" class="ref-tab px-2.5 py-1 rounded bg-accentMain text-slate-950 font-semibold cursor-pointer">Anahtar</button>
+            <button data-ref="wire" class="ref-tab px-2.5 py-1 rounded text-textMuted cursor-pointer">DC Kablo</button>
+          </div>
+        </div>
+
+        <!-- Metrik - İnç Tablosu -->
+        <div id="ref-wrench" class="bg-bgPanel border border-borderSub rounded-xl overflow-hidden">
+          <table class="w-full text-xs font-mono text-left">
+            <thead class="bg-bgBase text-textMuted border-b border-borderSub">
+              <tr>
+                <th class="px-3 py-2">Metrik (mm)</th>
+                <th class="px-3 py-2">Yaklaşık İnç</th>
+                <th class="px-3 py-2">Kullanım</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-borderSub/50">
+              <tr><td class="px-3 py-2 text-accentMain">6 mm</td><td class="px-3 py-2">~1/4" (6.35)</td><td class="px-3 py-2 text-textMuted">M3.5 / İnce iş</td></tr>
+              <tr><td class="px-3 py-2 text-accentMain">8 mm</td><td class="px-3 py-2">~5/16" (7.94)</td><td class="px-3 py-2 text-textMuted">M5 Cıvata</td></tr>
+              <tr><td class="px-3 py-2 text-accentMain">10 mm</td><td class="px-3 py-2">~3/8" (9.52)</td><td class="px-3 py-2 text-textMuted">M6 (En yaygın)</td></tr>
+              <tr><td class="px-3 py-2 text-accentMain">13 mm</td><td class="px-3 py-2">~1/2" (12.70)</td><td class="px-3 py-2 text-textMuted">M8 Cıvata</td></tr>
+              <tr><td class="px-3 py-2 text-accentMain">14 mm</td><td class="px-3 py-2">~9/16" (14.29)</td><td class="px-3 py-2 text-textMuted">Japon/M8-M9</td></tr>
+              <tr><td class="px-3 py-2 text-accentMain">17 mm</td><td class="px-3 py-2">~11/16" (17.46)</td><td class="px-3 py-2 text-textMuted">M10 Cıvata</td></tr>
+              <tr><td class="px-3 py-2 text-accentMain">19 mm</td><td class="px-3 py-2">~3/4" (19.05)</td><td class="px-3 py-2 text-textMuted">M12 / Bijon</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- DC Kablo Renk Kodları -->
+        <div id="ref-wire" class="hidden bg-bgPanel border border-borderSub rounded-xl overflow-hidden">
+          <table class="w-full text-xs font-mono text-left">
+            <thead class="bg-bgBase text-textMuted border-b border-borderSub">
+              <tr>
+                <th class="px-3 py-2">Renk</th>
+                <th class="px-3 py-2">Kutup / Görev</th>
+                <th class="px-3 py-2">Not</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-borderSub/50">
+              <tr><td class="px-3 py-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500"></span> Kırmızı</td><td class="px-3 py-2">+12V / +24V Pozitif</td><td class="px-3 py-2 text-textMuted">Sigortalı hat</td></tr>
+              <tr><td class="px-3 py-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-900 border border-slate-500"></span> Siyah</td><td class="px-3 py-2">- Negatif / Şase (GND)</td><td class="px-3 py-2 text-textMuted">Klasik DC</td></tr>
+              <tr><td class="px-3 py-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-yellow-400"></span> Sarı</td><td class="px-3 py-2">Denizcilik Negatif (-)</td><td class="px-3 py-2 text-textMuted">Tekne standardı</td></tr>
+              <tr><td class="px-3 py-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-green-500"></span> Yeşil / S-Y</td><td class="px-3 py-2">Topraklama (PE)</td><td class="px-3 py-2 text-textMuted">AC / Koruma</td></tr>
+              <tr><td class="px-3 py-2 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Mavi</td><td class="px-3 py-2">Sinyal / Aksesuar</td><td class="px-3 py-2 text-textMuted">Aydınlatma vb.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Kişisel Seyir Defteri (LocalStorage) -->
+      <section class="terminal-card lg:col-span-12 p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-mono text-accentMain uppercase tracking-wider">Yerel Hafıza (LocalStorage)</div>
+            <h2 class="text-base sm:text-lg font-semibold text-textMain">Kişisel Seyir Defteri</h2>
+          </div>
+          <span id="log-count" class="text-[11px] font-mono text-textMuted">0 kayıt</span>
+        </div>
+
+        <form id="log-form" class="flex flex-col sm:flex-row gap-2">
+          <input id="log-input" type="text" placeholder="Tekne bakım notu, tamir fikri veya aklına gelen bir şey yaz..."
+            class="flex-1 px-4 py-2.5 rounded-xl bg-bgPanel border border-borderSub text-sm text-textMain focus:outline-none focus:border-accentMain" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-accentMain text-slate-950 font-mono font-semibold text-xs hover:brightness-110 cursor-pointer shrink-0">
+            + Kaydet
+          </button>
+        </form>
+
+        <ul id="log-list" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <!-- JS ile doldurulacak -->
+        </ul>
+      </section>
+    </div>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 mt-8 text-center text-[11px] font-mono text-textMuted">
+    2027'ye huzurla, merakla ve iyi rüzgarlarla. ⚓
+  </footer>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    /* =====================================================================
+       GENEL: WEB AUDIO CONTEXT, SAAT, SEKME VE GECE GÖRÜŞÜ
+       ===================================================================== */
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock-mini').textContent = now.toLocaleTimeString('tr-TR', { hour12: false });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Kırmızı Işık (Gece Görüşü) Modu
+    const nvBtn = document.getElementById('night-vision-btn');
+    const themeMeta = document.getElementById('theme-color-meta');
+    nvBtn.addEventListener('click', () => {
+      document.body.classList.toggle('night-vision');
+      const isNight = document.body.classList.contains('night-vision');
+      themeMeta.setAttribute('content', isNight ? '#070101' : '#0b1320');
+      playMechanicalClick(isNight);
+    });
+
+    // Sekme Sistemi
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tabPanels.forEach(p => {
+          if (p.id === target) p.classList.remove('hidden');
+          else p.classList.add('hidden');
+        });
+        if (target === 'tab-play') {
+          setTimeout(resizeCanvas, 50);
+        }
+      });
+    });
+
+    /* =====================================================================
+       TAB 1: CANLI HAVA / RÜZGAR (Open-Meteo + Fallback)
+       ===================================================================== */
+    const weatherCodes = {
+      0: 'Açık gökyüzü', 1: 'Çoğunlukla açık', 2: 'Parçalı bulutlu', 3: 'Kapalı',
+      45: 'Sisli', 48: 'Kırağılı sis', 51: 'Hafif çiseleme', 61: 'Hafif yağmur',
+      63: 'Orta yağmur', 65: 'Kuvvetli yağmur', 71: 'Hafif kar', 80: 'Sağanak yağış',
+      95: 'Gök gürültülü sağanak'
+    };
+    function degToCompass(deg) {
+      const dirs = ['K', 'KKD', 'KD', 'DKD', 'D', 'DGD', 'GD', 'GGD', 'G', 'GGB', 'GB', 'BGB', 'B', 'BKB', 'KB', 'KKB'];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
+    async function fetchWeather() {
+      const statusEl = document.getElementById('wx-status');
+      statusEl.textContent = 'Veri güncelleniyor...';
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=41.0082&longitude=28.9784&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&wind_speed_unit=kn';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('API');
+        const data = await res.json();
+        const cur = data.current;
+        document.getElementById('wx-wind').textContent = `${Math.round(cur.wind_speed_10m)} kt`;
+        document.getElementById('wx-dir').textContent = `${cur.wind_direction_10m}° ${degToCompass(cur.wind_direction_10m)}`;
+        document.getElementById('wx-temp').textContent = `${Math.round(cur.temperature_2m)}°C`;
+        statusEl.textContent = weatherCodes[cur.weather_code] || 'Açık deniz durumu';
+        document.getElementById('wx-updated').textContent = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        document.getElementById('wx-wind').textContent = '11 kt';
+        document.getElementById('wx-dir').textContent = '45° KD';
+        document.getElementById('wx-temp').textContent = '10°C';
+        statusEl.textContent = 'Çevrimdışı yedek veri (Poyraz esintisi)';
+        document.getElementById('wx-updated').textContent = 'YEREL';
+      }
+    }
+    document.getElementById('refresh-weather-btn').addEventListener('click', fetchWeather);
+    fetchWeather();
+
+    /* =====================================================================
+       TAB 1: KİLİTLİ YILBAŞI ZAMAN KAPSÜLÜ
+       ===================================================================== */
+    const targetTime = new Date('2027-01-01T00:00:00+03:00').getTime();
+    let previewForced = false;
+
+    function updateCapsule() {
+      const now = Date.now();
+      const diff = targetTime - now;
+      const lockedEl = document.getElementById('capsule-locked');
+      const openEl = document.getElementById('capsule-open');
+
+      if (diff <= 0 || previewForced) {
+        lockedEl.classList.add('hidden');
+        openEl.classList.remove('hidden');
+        return;
+      }
+
+      lockedEl.classList.remove('hidden');
+      openEl.classList.add('hidden');
+
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('cd-days').textContent = String(d).padStart(2, '0');
+      document.getElementById('cd-hours').textContent = String(h).padStart(2, '0');
+      document.getElementById('cd-mins').textContent = String(m).padStart(2, '0');
+      document.getElementById('cd-secs').textContent = String(s).padStart(2, '0');
+    }
+    document.getElementById('capsule-preview-btn').addEventListener('click', () => { previewForced = true; updateCapsule(); });
+    document.getElementById('capsule-relock-btn').addEventListener('click', () => { previewForced = false; updateCapsule(); });
+    updateCapsule();
+    setInterval(updateCapsule, 1000);
+
+    /* =====================================================================
+       TAB 1: HIZLI DÖNÜŞTÜRÜCÜ
+       ===================================================================== */
+    function getBeaufort(knots) {
+      if (knots < 1) return 'Bofor 0 — Sakin';
+      if (knots < 4) return 'Bofor 1 — Esinti';
+      if (knots < 7) return 'Bofor 2 — Hafif';
+      if (knots < 11) return 'Bofor 3 — Tatlı';
+      if (knots < 17) return 'Bofor 4 — Orta';
+      if (knots < 22) return 'Bofor 5 — Sertçe';
+      if (knots < 28) return 'Bofor 6 — Kuvvetli';
+      if (knots < 34) return 'Bofor 7 — Fırtınamsı';
+      return 'Bofor 8+ — Fırtına!';
+    }
+    const cKnot = document.getElementById('conv-knot');
+    const cKmh = document.getElementById('conv-kmh');
+    const bBadge = document.getElementById('beaufort-badge');
+
+    cKnot.addEventListener('input', () => {
+      const v = parseFloat(cKnot.value);
+      if (isNaN(v)) { cKmh.value = ''; bBadge.textContent = 'Bofor 0 — Sakin'; return; }
+      cKmh.value = (v * 1.852).toFixed(1);
+      bBadge.textContent = getBeaufort(v);
+    });
+    cKmh.addEventListener('input', () => {
+      const v = parseFloat(cKmh.value);
+      if (isNaN(v)) { cKnot.value = ''; bBadge.textContent = 'Bofor 0 — Sakin'; return; }
+      const kt = v / 1.852;
+      cKnot.value = kt.toFixed(1);
+      bBadge.textContent = getBeaufort(kt);
+    });
+
+    const cNm = document.getElementById('conv-nm');
+    const cKm = document.getElementById('conv-km');
+    cNm.addEventListener('input', () => {
+      const v = parseFloat(cNm.value);
+      cKm.value = isNaN(v) ? '' : (v * 1.852).toFixed(2);
+    });
+    cKm.addEventListener('input', () => {
+      const v = parseFloat(cKm.value);
+      cNm.value = isNaN(v) ? '' : (v / 1.852).toFixed(2);
+    });
+
+    const cIn = document.getElementById('conv-in');
+    const cMm = document.getElementById('conv-mm');
+    cIn.addEventListener('input', () => {
+      const v = parseFloat(cIn.value);
+      cMm.value = isNaN(v) ? '' : (v * 25.4).toFixed(2);
+    });
+    cMm.addEventListener('input', () => {
+      const v = parseFloat(cMm.value);
+      cIn.value = isNaN(v) ? '' : (v / 25.4).toFixed(3);
+    });
+
+    /* =====================================================================
+       TAB 1: SMART POMODORO ZAMANLAYICI
+       ===================================================================== */
+    let timerSeconds = 25 * 60;
+    let timerPresetSeconds = 25 * 60;
+    let timerInterval = null;
+    const tDisplay = document.getElementById('timer-display');
+    const tBadge = document.getElementById('timer-status-badge');
+
+    function renderTimer() {
+      const m = Math.floor(timerSeconds / 60);
+      const s = timerSeconds % 60;
+      tDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function playShipBell() {
+      ensureAudio();
+      [0, 0.35].forEach(delay => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime + delay);
+        osc.frequency.exponentialRampToValueAtTime(660, audioCtx.currentTime + delay + 0.6);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + 0.9);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + 0.95);
+      });
+    }
+
+    document.querySelectorAll('.timer-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearInterval(timerInterval); timerInterval = null;
+        timerPresetSeconds = parseInt(btn.dataset.mins, 10) * 60;
+        timerSeconds = timerPresetSeconds;
+        tBadge.textContent = 'HAZIR';
+        renderTimer();
+      });
+    });
+
+    document.getElementById('timer-start-btn').addEventListener('click', () => {
+      ensureAudio();
+      if (timerInterval) return;
+      tBadge.textContent = 'ÇALIŞIYOR';
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          renderTimer();
+        } else {
+          clearInterval(timerInterval); timerInterval = null;
+          tBadge.textContent = 'TAMAMLANDI';
+          playShipBell();
+        }
+      }, 1000);
+    });
+    document.getElementById('timer-pause-btn').addEventListener('click', () => {
+      clearInterval(timerInterval); timerInterval = null;
+      tBadge.textContent = 'DURAKLATILDI';
+    });
+    document.getElementById('timer-reset-btn').addEventListener('click', () => {
+      clearInterval(timerInterval); timerInterval = null;
+      timerSeconds = timerPresetSeconds;
+      tBadge.textContent = 'HAZIR';
+      renderTimer();
+    });
+
+    /* =====================================================================
+       TAB 1: MERAK & FELSEFE HAVUZU (26 Kayıt)
+       ===================================================================== */
+    const facts = [
+      { c: 'Denizcilik', t: 'Geleneksel denizcilikte "knot" birimi, geminin kıçından atılan düğümlü bir halatın belirli sürede kaç düğüm açıldığını saymaktan gelir.' },
+      { c: 'Denizcilik', t: 'Bir yelkenlinin rüzgara karşı (orsa) gidebilmesi itme kuvvetiyle değil, yelkenin uçak kanadı gibi kaldırma kuvveti üretmesiyle mümkündür.' },
+      { c: 'Denizcilik', t: 'Sancak (yeşil) ve iskele (kırmızı) fenerleri, gece karanlığında iki geminin birbirine göre rotasını saniyeler içinde anlamak için kullanılır.' },
+      { c: 'Denizcilik', t: 'Pusuladaki N harfi coğrafi kuzeyi değil manyetik kuzeyi gösterir; aradaki açıya "deklinasyon" denir.' },
+      { c: 'Denizcilik', t: '18. yüzyılda denizde boylamı hesaplayan kronometreyi bir astronom değil, John Harrison adlı bir marangoz ve saatçi icat etmiştir.' },
+      { c: 'Mekanik', t: 'ISO metrik vida sisteminde diş açısı tam 60 derecedir; bu açı yüksek tutuş gücü ve üretim dengesi sağlar.' },
+      { c: 'Mekanik', t: 'Otomatik mekanik saatler pil kullanmaz; bilek hareketiyle dönen bir "rotor" zemberek yayını sürekli kurulu tutar.' },
+      { c: 'Mekanik', t: 'Cırcır (ratchet) mekanizması, bir dişli ve yaylı tırnakla hareketi yalnızca tek yöne iletir.' },
+      { c: 'Mekanik', t: 'Saatçilikte ve bazı aletlerde kullanılan pirinç alaşımlar, çelikten daha yumuşak olduğu için sürtünen parçaların aşınmasını önler.' },
+      { c: 'Mekanik', t: 'İlk modern ayarlı İngiliz anahtarı 1892’de İsveçli mucit Johan Petter Johansson tarafından geliştirilmiştir.' },
+      { c: 'Bilim', t: 'Okyanuslarda kırmızı ışık yaklaşık 10 metre derinlikte soğurulurken mavi ışık 200 metreye kadar ulaşabilir.' },
+      { c: 'Bilim', t: 'Ses suda havadakinden yaklaşık 4,3 kat daha hızlı yayılır; bu nedenle su altında sesin yönünü ayırt etmek çok zordur.' },
+      { c: 'Bilim', t: 'İnsan vücudundaki damarların tamamı uç uca eklenseydi yaklaşık 100.000 kilometreyi aşardı.' },
+      { c: 'Bilim', t: 'Ay’ın çekim gücü hem Dünya’nın Ay’a bakan tarafında hem de tam zıt tarafındaki okyanus sularını kabartarak gelgit oluşturur.' },
+      { c: 'Bilim', t: 'Çelik saf demirden çok daha sağlamdır çünkü eklenen az miktardaki karbon atomları kristal yapıyı kilitleyerek kaymayı engeller.' },
+      { c: 'Tıp Tarihi', t: 'Stetoskop, 1816’da Fransız doktor René Laennec’in kağıttan rulo yapıp göğüs dinlemesiyle tesadüfen icat edildi.' },
+      { c: 'Tıp Tarihi', t: 'Penisilin 1928’de Alexander Fleming’in tatilden döndüğünde laboratuvarda unuttuğu petri kabında küfün bakterileri yok ettiğini fark etmesiyle keşfedildi.' },
+      { c: 'Tarih', t: 'Antikythera Mekanizması, MÖ 2. yüzyıla ait bronz dişlilerden oluşan ve tutulmaları hesaplayabilen bilinen en eski analog bilgisayardır.' },
+      { c: 'Stoacılık', t: '"Kontrol edebileceğin şeylere odaklan, geri kalanını rüzgarın akışına bırak." — Epiktetos' },
+      { c: 'Stoacılık', t: '"Limanı belli olmayan gemiye hiçbir rüzgardan hayır gelmez." — Seneca' },
+      { c: 'Stoacılık', t: '"Hayatın kalitesi, düşüncelerinin kalitesine bağlıdır." — Marcus Aurelius' },
+      { c: 'Stoacılık', t: '"Zorluklar zihni güçlendirir, tıpkı emeğin bedeni güçlendirdiği gibi." — Seneca' },
+      { c: 'Kısa Okuma', t: 'Bazen en iyi tamir, bir şeyi hemen çözmeye çalışmak değil, aleti masaya bırakıp bir fincan kahveyle geri çekilmektir.' },
+      { c: 'Kısa Okuma', t: 'Deniz her zaman sakin olmaz ama iyi bir kaptan dalganın yüksekliğine değil, dümenin dengesine bakar.' },
+      { c: 'Kısa Okuma', t: 'Büyük mekanizmalar tek bir dev dişliyle değil, birbiriyle uyum içinde dönen küçük çarklarla çalışır.' },
+      { c: 'Kısa Okuma', t: 'İnsan bazen sadece sessizce ufka bakıp hiçbir şey düşünmemeye ihtiyaç duyar.' }
+    ];
+    let factIdx = -1;
+    function showFact() {
+      const wrap = document.getElementById('fact-wrap');
+      wrap.classList.add('hidden-state');
+      setTimeout(() => {
+        let next;
+        do { next = Math.floor(Math.random() * facts.length); } while (next === factIdx);
+        factIdx = next;
+        document.getElementById('fact-badge').textContent = facts[next].c;
+        document.getElementById('fact-text').textContent = facts[next].t;
+        document.getElementById('fact-counter').textContent = `#${String(next + 1).padStart(2, '0')} / ${facts.length}`;
+        wrap.classList.remove('hidden-state');
+      }, 220);
+    }
+    document.getElementById('new-fact-btn').addEventListener('click', showFact);
+    showFact();
+
+    /* =====================================================================
+       TAB 1: KAPTAN'IN KARARI
+       ===================================================================== */
+    const captainIdeas = [
+      'Sıcak bir kahve yap + 15 dakika telefonsuz dinlen.',
+      'Deniz kenarında 20 dakikalık sakin bir yürüyüş.',
+      'Eski, sevdiğin bir albümü baştan sona dinle.',
+      'Mutfakta sadece kendine özel güzel bir şeyler hazırla.',
+      '20 dakikalık suçluluk duymadan güç uykusu (Power Nap).',
+      'Kafa dağıtmalık küçük bir tamir veya düzenleme projesi seç.',
+      'Sıcak bir duş al ve erken uyu — en iyi yatırım.',
+      'En sevdiğin belgeselden veya diziden tek bölüm aç.',
+      'Yelken rotalarına bakıp yaz için hayali bir koy seç.',
+      'Sadece pencereden dışarı bakıp sıcak çay yudumla.',
+      'Sevdiğin birine kısa ve tatlı bir sesli mesaj at.',
+      'Bugün hiçbir şey yapma; sadece koltukta tavanı izle.'
+    ];
+    document.getElementById('captain-btn').addEventListener('click', () => {
+      const pick = captainIdeas[Math.floor(Math.random() * captainIdeas.length)];
+      document.getElementById('captain-decision').textContent = `“${pick}”`;
+    });
+
+    /* =====================================================================
+       TAB 2: ORTAM SESİ MİKSERİ (Web Audio API)
+       ===================================================================== */
+    const audioChannels = {
+      waves: { active: false, vol: 0.55, nodes: null },
+      rain:  { active: false, vol: 0.40, nodes: null },
+      wind:  { active: false, vol: 0.45, nodes: null },
+      ship:  { active: false, vol: 0.50, nodes: null }
+    };
+
+    function makeNoise(type) {
+      const size = audioCtx.sampleRate * 3;
+      const buf = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
+      const out = buf.getChannelData(0);
+      if (type === 'white') {
+        for (let i = 0; i < size; i++) out[i] = Math.random() * 2 - 1;
+      } else if (type === 'pink') {
+        let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+        for (let i = 0; i < size; i++) {
+          const w = Math.random() * 2 - 1;
+          b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.969*b2+w*0.153852;
+          b3=0.8665*b3+w*0.3104856; b4=0.55*b4+w*0.5329522; b5=-0.7616*b5-w*0.016898;
+          out[i] = (b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.05; b6 = w*0.115926;
+        }
+      } else {
+        let last = 0;
+        for (let i = 0; i < size; i++) {
+          const w = Math.random() * 2 - 1;
+          out[i] = (last + 0.02*w) / 1.02; last = out[i]; out[i] *= 3.5;
+        }
+      }
+      return buf;
+    }
+
+    function startAudioChannel(name) {
+      ensureAudio();
+      if (audioChannels[name].nodes) return;
+      const master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      master.gain.exponentialRampToValueAtTime(Math.max(audioChannels[name].vol, 0.001), audioCtx.currentTime + 0.35);
+      master.connect(audioCtx.destination);
+
+      const srcs = [];
+      let extraTimer = null;
+
+      if (name === 'waves') {
+        const s = audioCtx.createBufferSource(); s.buffer = makeNoise('brown'); s.loop = true;
+        const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 340;
+        const lfo = audioCtx.createOscillator(); const lg = audioCtx.createGain();
+        lfo.frequency.value = 0.12; lg.gain.value = 210; lfo.connect(lg); lg.connect(f.frequency);
+        const wg = audioCtx.createGain(); wg.gain.value = 0.6;
+        s.connect(f); f.connect(wg); wg.connect(master);
+        s.start(); lfo.start(); srcs.push(s, lfo);
+      } else if (name === 'rain') {
+        const s = audioCtx.createBufferSource(); s.buffer = makeNoise('white'); s.loop = true;
+        const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.5;
+        const g = audioCtx.createGain(); g.gain.value = 0.25;
+        s.connect(f); f.connect(g); g.connect(master); s.start(); srcs.push(s);
+      } else if (name === 'wind') {
+        const s = audioCtx.createBufferSource(); s.buffer = makeNoise('pink'); s.loop = true;
+        const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 3.2;
+        const lfo = audioCtx.createOscillator(); const lg = audioCtx.createGain();
+        lfo.frequency.value = 0.18; lg.gain.value = 190; lfo.connect(lg); lg.connect(f.frequency);
+        const g = audioCtx.createGain(); g.gain.value = 0.9;
+        s.connect(f); f.connect(g); g.connect(master); s.start(); lfo.start(); srcs.push(s, lfo);
+      } else if (name === 'ship') {
+        const s = audioCtx.createBufferSource(); s.buffer = makeNoise('brown'); s.loop = true;
+        const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 120;
+        const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = 56;
+        const og = audioCtx.createGain(); og.gain.value = 0.08;
+        s.connect(f); f.connect(master); o.connect(og); og.connect(master);
+        s.start(); o.start(); srcs.push(s, o);
+      }
+
+      audioChannels[name].nodes = { master, srcs, extraTimer };
+      audioChannels[name].active = true;
+      updateAudioBtnUI(name);
+    }
+
+    function stopAudioChannel(name) {
+      const ch = audioChannels[name];
+      if (!ch.nodes) return;
+      const { master, srcs, extraTimer } = ch.nodes;
+      if (extraTimer) clearInterval(extraTimer);
+      try {
+        master.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.2);
+        setTimeout(() => {
+          srcs.forEach(s => { try { s.stop(); } catch(e) {} });
+          master.disconnect();
+        }, 260);
+      } catch(e) {}
+      ch.nodes = null; ch.active = false;
+      updateAudioBtnUI(name);
+    }
+
+    function updateAudioBtnUI(name) {
+      const btn = document.querySelector(`.toggle-audio-btn[data-channel="${name}"]`);
+      const card = document.getElementById(`card-${name}`);
+      if (audioChannels[name].active) {
+        btn.textContent = 'AÇIK';
+        btn.style.color = 'var(--accent-main)';
+        btn.style.borderColor = 'var(--accent-main)';
+        card.style.borderColor = 'var(--accent-main)';
+      } else {
+        btn.textContent = 'KAPALI';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+        card.style.borderColor = '';
+      }
+    }
+
+    document.querySelectorAll('.toggle-audio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ch = btn.dataset.channel;
+        if (audioChannels[ch].active) stopAudioChannel(ch);
+        else startAudioChannel(ch);
+      });
+    });
+    document.querySelectorAll('.audio-slider').forEach(sl => {
+      sl.addEventListener('input', e => {
+        const ch = e.target.dataset.channel;
+        const val = parseInt(e.target.value, 10);
+        audioChannels[ch].vol = val / 100;
+        document.getElementById(`vol-${ch}`).textContent = `${val}%`;
+        if (audioChannels[ch].nodes && audioCtx) {
+          audioChannels[ch].nodes.master.gain.setTargetAtTime(audioChannels[ch].vol, audioCtx.currentTime, 0.05);
+        }
+      });
+    });
+    document.getElementById('mute-all-btn').addEventListener('click', () => {
+      Object.keys(audioChannels).forEach(stopAudioChannel);
+    });
+
+    /* =====================================================================
+       TAB 2: KUTU NEFESİ (4-4-4-4)
+       ===================================================================== */
+    const bPhases = [
+      { l: 'Nefes Al', s: 'scale-125', c: 'var(--accent-main)' },
+      { l: 'Tut',      s: 'scale-125', c: 'var(--accent-alt)' },
+      { l: 'Ver',      s: 'scale-90',  c: 'var(--text-muted)' },
+      { l: 'Tut',      s: 'scale-90',  c: 'var(--accent-alt)' }
+    ];
+    let bRunning = false, bTimer = null, bIdx = 0, bSec = 4, bCycles = 0;
+    const bCircle = document.getElementById('breath-circle');
+    const bPhase = document.getElementById('breath-phase');
+    const bCount = document.getElementById('breath-count');
+    const bBtn = document.getElementById('breath-toggle-btn');
+
+    function renderBreath() {
+      const p = bPhases[bIdx];
+      bPhase.textContent = p.l;
+      bCount.textContent = bSec;
+      bCircle.className = `w-20 h-20 rounded-full bg-accentMain/10 border-2 flex flex-col items-center justify-center ${p.s}`;
+      bCircle.style.borderColor = p.c;
+    }
+
+    bBtn.addEventListener('click', () => {
+      if (bRunning) {
+        bRunning = false; clearInterval(bTimer);
+        bBtn.textContent = 'Başlat'; bPhase.textContent = 'Hazır'; bCount.textContent = '4';
+        bCircle.className = 'w-20 h-20 rounded-full bg-accentMain/10 border-2 border-accentMain/60 flex flex-col items-center justify-center';
+        return;
+      }
+      bRunning = true; bBtn.textContent = 'Durdur'; bIdx = 0; bSec = 4; renderBreath();
+      bTimer = setInterval(() => {
+        bSec--;
+        if (bSec <= 0) {
+          bIdx = (bIdx + 1) % 4; bSec = 4;
+          if (bIdx === 0) {
+            bCycles++; document.getElementById('breath-cycles').textContent = `${bCycles} tur`;
+          }
+          renderBreath();
+        } else bCount.textContent = bSec;
+      }, 1000);
+    });
+
+    /* =====================================================================
+       TAB 2: HTML5 CANVAS YELKENLİ OYUNU
+       ===================================================================== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 300, ch = 260;
+
+    function resizeCanvas() {
+      if (!canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        cw = Math.floor(rect.width);
+        ch = Math.floor(rect.height);
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    let gameRunning = false, score = 0;
+    let highScore = parseInt(localStorage.getItem('istasyon_hs') || '0', 10);
+    document.getElementById('game-highscore').textContent = highScore;
+
+    const boat = { x: 150, y: 130, angle: -Math.PI/2, size: 14 };
+    let windAngle = 0, windSpeed = 12, windTick = 0;
+    let buoys = [], rocks = [], ripples = [];
+    const keys = {};
+
+    function changeWind() {
+      windAngle = Math.random() * Math.PI * 2;
+      windSpeed = 8 + Math.floor(Math.random() * 11);
+      document.getElementById('wind-arrow').style.transform = `rotate(${(windAngle * 180 / Math.PI) + 90}deg)`;
+      document.getElementById('wind-speed-label').textContent = `${windSpeed} kt`;
+      windTick = 360;
+    }
+
+    function spawnBuoy() {
+      buoys.push({ x: 30 + Math.random()*(cw-60), y: 30 + Math.random()*(ch-60), r: 7, p: Math.random()*6 });
+    }
+    function spawnRock() {
+      let rx, ry, tries = 0;
+      do { rx = 30 + Math.random()*(cw-60); ry = 30 + Math.random()*(ch-60); tries++; }
+      while (Math.hypot(rx-boat.x, ry-boat.y) < 80 && tries < 20);
+      rocks.push({ x: rx, y: ry, r: 12 + Math.random()*8 });
+    }
+
+    function startGame() {
+      resizeCanvas();
+      score = 0; document.getElementById('game-score').textContent = '0';
+      boat.x = cw/2; boat.y = ch/2; boat.angle = -Math.PI/2;
+      buoys = []; rocks = []; ripples = [];
+      changeWind();
+      for (let i=0;i<4;i++) spawnBuoy();
+      for (let i=0;i<5;i++) spawnRock();
+      gameRunning = true;
+      document.getElementById('game-overlay').classList.add('hidden');
+    }
+
+    function endGame() {
+      gameRunning = false;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('istasyon_hs', String(highScore));
+        document.getElementById('game-highscore').textContent = highScore;
+      }
+      document.getElementById('overlay-title').textContent = `Kayaya Çarptın! Skor: ${score}`;
+      document.getElementById('overlay-desc').textContent = 'Rüzgarı tekrar yakalamak için seyre yeniden başla.';
+      document.getElementById('start-game-btn').textContent = 'Tekrar Seyret';
+      document.getElementById('game-overlay').classList.remove('hidden');
+    }
+
+    document.getElementById('start-game-btn').addEventListener('click', startGame);
+    document.getElementById('restart-game-btn').addEventListener('click', startGame);
+
+    window.addEventListener('keydown', e => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key) && gameRunning) e.preventDefault();
+      keys[e.key.toLowerCase()] = true;
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    function bindBtn(id, k) {
+      const el = document.getElementById(id);
+      const on = e => { e.preventDefault(); keys[k] = true; };
+      const off = e => { e.preventDefault(); keys[k] = false; };
+      el.addEventListener('mousedown', on); el.addEventListener('mouseup', off); el.addEventListener('mouseleave', off);
+      el.addEventListener('touchstart', on, { passive: false }); el.addEventListener('touchend', off, { passive: false });
+    }
+    bindBtn('btn-left','arrowleft'); bindBtn('btn-right','arrowright'); bindBtn('btn-up','arrowup'); bindBtn('btn-down','arrowdown');
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.strokeStyle = 'rgba(79,209,197,0.05)'; ctx.lineWidth = 1;
+      for (let x=0;x<cw;x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,ch); ctx.stroke(); }
+      for (let y=0;y<ch;y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cw,y); ctx.stroke(); }
+
+      if (gameRunning) {
+        if (--windTick <= 0) changeWind();
+        let dx=0, dy=0;
+        if (keys['arrowleft']||keys['a']) dx--;
+        if (keys['arrowright']||keys['d']) dx++;
+        if (keys['arrowup']||keys['w']) dy--;
+        if (keys['arrowdown']||keys['s']) dy++;
+        if (dx||dy) {
+          boat.angle = Math.atan2(dy, dx);
+          const bonus = Math.max(0, Math.cos(boat.angle - windAngle)) * (windSpeed/12) * 1.2;
+          const spd = 2.4 + bonus;
+          boat.x += Math.cos(boat.angle)*spd;
+          boat.y += Math.sin(boat.angle)*spd;
+          if (Math.random()<0.35) ripples.push({x:boat.x,y:boat.y,r:4,a:0.45});
+        }
+        boat.x = Math.max(16, Math.min(cw-16, boat.x));
+        boat.y = Math.max(16, Math.min(ch-16, boat.y));
+
+        for (let i=buoys.length-1;i>=0;i--) {
+          if (Math.hypot(boat.x-buoys[i].x, boat.y-buoys[i].y) < boat.size + buoys[i].r) {
+            buoys.splice(i,1); score+=10; document.getElementById('game-score').textContent = score;
+            spawnBuoy();
+            if (score%50===0 && rocks.length<9) spawnRock();
+          }
+        }
+        for (const r of rocks) {
+          if (Math.hypot(boat.x-r.x, boat.y-r.y) < r.r + 8) { endGame(); break; }
+        }
+      }
+
+      for (let i=ripples.length-1;i>=0;i--) {
+        const rp = ripples[i]; rp.r+=0.6; rp.a-=0.015;
+        if (rp.a<=0) { ripples.splice(i,1); continue; }
+        ctx.beginPath(); ctx.arc(rp.x,rp.y,rp.r,0,Math.PI*2);
+        ctx.strokeStyle = `rgba(79,209,197,${rp.a})`; ctx.stroke();
+      }
+      rocks.forEach(r => {
+        ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+        ctx.fillStyle='#1c2541'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#3a506b'; ctx.stroke();
+      });
+      buoys.forEach(b => {
+        b.p+=0.08;
+        ctx.beginPath(); ctx.arc(b.x,b.y,b.r+4+Math.sin(b.p)*2,0,Math.PI*2);
+        ctx.strokeStyle='rgba(245,176,65,0.3)'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fillStyle='#f5b041'; ctx.fill();
+      });
+      ctx.save(); ctx.translate(boat.x, boat.y); ctx.rotate(boat.angle);
+      ctx.beginPath(); ctx.moveTo(15,0); ctx.lineTo(-10,-9); ctx.lineTo(-6,0); ctx.lineTo(-10,9); ctx.closePath();
+      ctx.fillStyle='#4fd1c5'; ctx.fill(); ctx.restore();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* =====================================================================
+       TAB 3: MORS ALFABESİ & SİNYAL LAMBASI
+       ===================================================================== */
+    const MORSE_MAP = {
+      'A':'.-','B':'-...','C':'-.-.','Ç':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','Ğ':'--.',
+      'H':'....','I':'..','İ':'..','J':'.---','K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','Ö':'---',
+      'P':'.--.','Q':'--.-','R':'.-.','S':'...','Ş':'...','T':'-','U':'..-','Ü':'..-','V':'...-','W':'.--',
+      'X':'-..-','Y':'-.--','Z':'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-',
+      '5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',' ':'/'
+    };
+    const mInput = document.getElementById('morse-input');
+    const mOutput = document.getElementById('morse-output');
+    const mLamp = document.getElementById('morse-lamp');
+    let morseStopFlag = false;
+
+    function updateMorseText() {
+      const txt = mInput.value.toLocaleUpperCase('tr-TR');
+      mOutput.textContent = txt.split('').map(ch => MORSE_MAP[ch] || '').filter(Boolean).join(' ') || '---';
+    }
+    mInput.addEventListener('input', updateMorseText);
+    document.querySelectorAll('.morse-preset').forEach(b => {
+      b.addEventListener('click', () => { mInput.value = b.dataset.preset; updateMorseText(); });
+    });
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+    function beepMorse(ms) {
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine'; osc.frequency.value = 680;
+      g.gain.value = 0.14;
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + ms/1000);
+    }
+
+    document.getElementById('morse-stop-btn').addEventListener('click', () => { morseStopFlag = true; mLamp.classList.remove('lit'); });
+    document.getElementById('morse-play-both').addEventListener('click', async () => {
+      ensureAudio();
+      morseStopFlag = false;
+      const code = mOutput.textContent;
+      const unit = 110;
+      for (const ch of code) {
+        if (morseStopFlag) break;
+        if (ch === '.') {
+          mLamp.classList.add('lit'); beepMorse(unit); await sleep(unit); mLamp.classList.remove('lit'); await sleep(unit);
+        } else if (ch === '-') {
+          mLamp.classList.add('lit'); beepMorse(unit*3); await sleep(unit*3); mLamp.classList.remove('lit'); await sleep(unit);
+        } else if (ch === ' ') {
+          await sleep(unit*2);
+        } else if (ch === '/') {
+          await sleep(unit*4);
+        }
+      }
+      mLamp.classList.remove('lit');
+    });
+    updateMorseText();
+
+    /* =====================================================================
+       TAB 3: HAPTİK KOKPİT SWITCH PANELİ
+       ===================================================================== */
+    const cockpitLabels = ['RADAR', 'GÜVERTE', 'KAHVE', 'MÜDAHALE', 'RÜZGAR', 'PANİK YOK'];
+    const cockpitGrid = document.getElementById('cockpit-grid');
+    const cockpitStates = [false, false, false, false, false, false];
+
+    function playMechanicalClick(isOn) {
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isOn ? 520 : 310, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(isOn ? 180 : 110, audioCtx.currentTime + 0.045);
+      g.gain.setValueAtTime(0.22, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.055);
+    }
+
+    function renderCockpit() {
+      cockpitGrid.innerHTML = '';
+      let count = 0;
+      cockpitLabels.forEach((lbl, i) => {
+        if (cockpitStates[i]) count++;
+        const card = document.createElement('div');
+        card.className = 'bg-bgPanel border border-borderSub rounded-xl p-3.5 flex flex-col items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-between">
+            <span class="text-[10px] font-mono text-textMuted">${lbl}</span>
+            <span class="led-dot ${cockpitStates[i] ? 'on' : ''}"></span>
+          </div>
+          <div class="cockpit-switch ${cockpitStates[i] ? 'on' : ''}" data-idx="${i}">
+            <div class="knob"></div>
+          </div>
+        `;
+        card.querySelector('.cockpit-switch').addEventListener('click', () => {
+          cockpitStates[i] = !cockpitStates[i];
+          playMechanicalClick(cockpitStates[i]);
+          renderCockpit();
+        });
+        cockpitGrid.appendChild(card);
+      });
+      document.getElementById('cockpit-active-count').textContent = count;
+    }
+    document.getElementById('cockpit-reset-btn').addEventListener('click', () => {
+      for (let i=0;i<cockpitStates.length;i++) cockpitStates[i] = false;
+      playMechanicalClick(false);
+      renderCockpit();
+    });
+    renderCockpit();
+
+    /* =====================================================================
+       TAB 3: GİZLİ TERMİNAL & KONFETİ
+       ===================================================================== */
+    const termOut = document.getElementById('term-output');
+    const termForm = document.getElementById('term-form');
+    const termIn = document.getElementById('term-input');
+
+    function launchConfetti() {
+      const colors = ['#4fd1c5', '#f5b041', '#ffffff', '#6fffe9'];
+      for (let i = 0; i < 42; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = `${Math.random() * 100}vw`;
+        el.style.width = `${6 + Math.random()*6}px`;
+        el.style.height = `${6 + Math.random()*6}px`;
+        el.style.background = colors[Math.floor(Math.random()*colors.length)];
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        el.style.animationDuration = `${2 + Math.random()*2.2}s`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+    }
+
+    function printTerm(txt, cls = 'text-textMain') {
+      const d = document.createElement('div');
+      d.className = cls;
+      d.textContent = txt;
+      termOut.appendChild(d);
+      termOut.scrollTop = termOut.scrollHeight;
+    }
+
+    termForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const raw = termIn.value.trim();
+      if (!raw) return;
+      const cmd = raw.toLocaleLowerCase('tr-TR');
+      printTerm(`> ${raw}`, 'text-accentAlt');
+      termIn.value = '';
+
+      if (cmd === 'clear') { termOut.innerHTML = ''; return; }
+      if (cmd === 'help') {
+        printTerm('Komutlar: help, status, merhaba, yilbasi, sevgilim, sos, date, clear', 'text-accentMain');
+      } else if (cmd === 'status') {
+        printTerm('Tüm sistemler nominal. Yelkenler trim edildi, kahve sıcak, moral yüksek.', 'text-accentMain');
+      } else if (cmd === 'merhaba') {
+        printTerm('Merhaba Kaptan! Bugün kendine biraz nefes ve iyi bir mola borçlusun.', 'text-textMain');
+      } else if (cmd === 'date') {
+        printTerm(new Date().toLocaleString('tr-TR'), 'text-textMuted');
+      } else if (cmd === 'sos') {
+        printTerm('... --- ... // Sinyal alındı! Derin bir nefes al, her şey kontrol altında.', 'text-accentAlt');
+      } else if (cmd === 'yilbasi' || cmd === 'sevgilim') {
+        printTerm('✦ GİZLİ MESAJ AÇILDI: İyi ki hayatımdasın. 2027’de de her fırtınada ve her sakin koyda yan yana olalım. Yeni yılın kutlu olsun! ❤️', 'text-accentAlt font-semibold');
+        launchConfetti();
+        playShipBell();
+      } else {
+        printTerm(`Bilinmeyen komut: "${raw}". 'help' yazabilirsin.`, 'text-textMuted');
+      }
+    });
+
+    /* =====================================================================
+       TAB 4: DÜĞÜM REHBERİ & HIZLI BAŞVURU SEKMELERİ
+       ===================================================================== */
+    const knotsData = [
+      { name: 'İzbarço Bağı (Bowline)', use: 'Yüke bindikçe sıkmayan, kolay çözülen sabit bir kasa (halka) yapar.', steps: '1. Halatta küçük bir göz (kulak) oluştur.\n2. Ucu gözün altından geçir.\n3. Ana halatın arkasından dolaştır.\n4. Tekrar gözün içinden aşağı doğru sok ve sık.' },
+      { name: 'Kazık Bağı (Clove Hitch)', use: 'Usturmaça veya halatı bir babaya/direğe hızlıca bağlamak için idealdir.', steps: '1. Halatı direğin etrafından bir tur dolaştır.\n2. İkinci turu birincinin üzerinden çapraz geçir.\n3. Ucu son oluşturduğun halkanın altından geçirip çek.' },
+      { name: 'Camadan Bağı (Reef Knot)', use: 'Aynı kalınlıktaki iki halatı birbirine eklemek veya yelken toplamak için.', steps: '1. Sağdaki ucu soldakinin üstünden dolayıp geçir.\n2. Şimdi soldaki ucu sağdakinin üstünden dolayıp geçir.\n3. İki tarafı eşitçe çek.' },
+      { name: 'Sancak Bağı (Sheet Bend)', use: 'Farklı kalınlıktaki iki halatı güvenli biçimde birbirine bağlamak için.', steps: '1. Kalın halattan bir U kıvrımı (dirsek) yap.\n2. İnce ucu bu kıvrımın içinden geçir.\n3. İnce ucu kalın kıvrımın arkasından dolaştır ve kendi altından geçirip sık.' },
+      { name: 'Sekizli (Figure Eight)', use: 'Halatın makaradan veya delikten kaçmasını önleyen durdurucu düğümdür.', steps: '1. Halatın ucunu kendi üzerinde çevirerek bir döngü oluştur.\n2. Ucu ana halatın altından/arkasından dolaştır.\n3. Oluşan halkadan geçirip şekli düzelt.' }
+    ];
+    const knotsEl = document.getElementById('knots-container');
+    knotsData.forEach(k => {
+      const item = document.createElement('div');
+      item.className = 'knot-item bg-bgPanel border border-borderSub rounded-xl overflow-hidden';
+      item.innerHTML = `
+        <button class="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer">
+          <span class="text-sm font-medium text-textMain">${k.name}</span>
+          <span class="knot-chevron text-accentMain font-mono text-xs">▼</span>
+        </button>
+        <div class="knot-body px-4">
+          <div class="pb-3.5 text-xs space-y-1.5 border-t border-borderSub/50 pt-2.5">
+            <div class="text-accentAlt font-mono">${k.use}</div>
+            <div class="text-textMuted whitespace-pre-line leading-relaxed">${k.steps}</div>
+          </div>
+        </div>
+      `;
+      item.querySelector('button').addEventListener('click', () => item.classList.toggle('open'));
+      knotsEl.appendChild(item);
+    });
+
+    // Hızlı Başvuru Alt Sekmeleri
+    document.querySelectorAll('.ref-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ref-tab').forEach(b => {
+          b.className = 'ref-tab px-2.5 py-1 rounded text-textMuted cursor-pointer';
+        });
+        btn.className = 'ref-tab px-2.5 py-1 rounded bg-accentMain text-slate-950 font-semibold cursor-pointer';
+        document.getElementById('ref-wrench').classList.toggle('hidden', btn.dataset.ref !== 'wrench');
+        document.getElementById('ref-wire').classList.toggle('hidden', btn.dataset.ref !== 'wire');
+      });
+    });
+
+    /* =====================================================================
+       TAB 4: KİŞİSEL SEYİR DEFTERİ (LocalStorage)
+       ===================================================================== */
+    const LOG_KEY = 'istasyon_seyir_defteri';
+    let logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+    const logList = document.getElementById('log-list');
+    const logCount = document.getElementById('log-count');
+
+    function saveLogs() { localStorage.setItem(LOG_KEY, JSON.stringify(logs)); renderLogs(); }
+    function renderLogs() {
+      logCount.textContent = `${logs.length} kayıt`;
+      if (logs.length === 0) {
+        logList.innerHTML = '<li class="text-xs font-mono text-textMuted text-center py-4 bg-bgPanel border border-borderSub rounded-xl">Henüz kayıt yok. İlk notunu yukarıdan ekle.</li>';
+        return;
+      }
+      logList.innerHTML = '';
+      logs.forEach((item, idx) => {
+        const li = document.createElement('li');
+        li.className = 'bg-bgPanel border border-borderSub rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3';
+        li.innerHTML = `
+          <button class="flex items-start gap-2.5 text-left flex-1 cursor-pointer">
+            <span class="mt-0.5 w-4 h-4 rounded border ${item.done ? 'bg-accentMain border-accentMain text-slate-950' : 'border-textMuted'} flex items-center justify-center text-[10px] font-bold shrink-0">${item.done ? '✓' : ''}</span>
+            <div class="min-w-0">
+              <div class="text-sm ${item.done ? 'line-through text-textMuted' : 'text-textMain'} break-words">${item.text}</div>
+              <div class="text-[10px] font-mono text-textMuted mt-0.5">${item.date}</div>
+            </div>
+          </button>
+          <button class="del-log text-xs font-mono text-textMuted hover:text-red-400 px-2 py-1 cursor-pointer">Sil</button>
+        `;
+        li.querySelector('button').addEventListener('click', () => { logs[idx].done = !logs[idx].done; saveLogs(); });
+        li.querySelector('.del-log').addEventListener('click', () => { logs.splice(idx, 1); saveLogs(); });
+        logList.appendChild(li);
+      });
+    }
+    document.getElementById('log-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('log-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      logs.unshift({ text: val, done: false, date: new Date().toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) });
+      inp.value = '';
+      saveLogs();
+    });
+    renderLogs();
+
+    /* =====================================================================
+       BAŞLANGIÇ
+       ===================================================================== */
+    window.onload = function () {
+      resizeCanvas();
+      boat.x = cw/2; boat.y = ch/2;
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
